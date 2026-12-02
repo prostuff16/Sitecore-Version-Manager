@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Package for the MiNuGet feed (https://pkgs.dev.azure.com/mihomes/_packaging/MiNuGet/nuget/v3/index.json).
+  Build Release first, then from the repo root:
+    nuget pack MIH.Sitecore.VersionManager.nuspec -OutputDirectory out
+  Keep <version> in step with AssemblyFileVersion in Properties\AssemblyInfo.cs.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>MIH.Sitecore.VersionManager</id>
+    <version>1.0.2</version>
+    <authors>Kyle Hiltner</authors>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectUrl>https://github.com/prostuff16/Sitecore-Version-Manager</projectUrl>
+    <description>A custom modified version of Sitecore.VersionManager for 10.2.</description>
+    <releaseNotes>1.0.2: Before removing a version, unclone any clones whose source is that exact language and version, the same as the Content Editor does, so clones are no longer orphaned. New setting VersionManager.CloneHandling (Unclone, the default, or Skip). The removal log line now shows the version number.</releaseNotes>
+    <copyright></copyright>
+    <tags>sitecore version manager</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.8">
+        <dependency id="Sitecore.ContentSearch" version="10.2.0" />
+        <dependency id="Sitecore.ContentSearch.Linq" version="10.2.0" />
+        <dependency id="Sitecore.Kernel" version="10.2.0" />
+      </group>
+    </dependencies>
+    <contentFiles>
+      <files include="any\**" buildAction="None" copyToOutput="false" />
+    </contentFiles>
+  </metadata>
+  <files>
+    <file src="bin\Sitecore.VersionManager.dll" target="lib\net48" />
+    <!-- The package has always installed the config under Sitecore.VersionManager (with a dot); keep that path. -->
+    <file src="App_Config\Modules\SitecoreVersionManager\Sitecore.VersionManager.config" target="content\App_Config\Modules\Sitecore.VersionManager" />
+    <file src="sitecore modules\Shell\VersionManager\UI\VersionManagerPage.aspx" target="content\sitecore modules\Shell\VersionManager\UI" />
+  </files>
+</package>

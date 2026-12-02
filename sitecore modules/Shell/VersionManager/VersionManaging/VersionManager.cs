@@ -125,11 +125,19 @@ namespace Sitecore.VersionManager
                         versions[versions.Length - 1].Version.Number);
                 }
 
-                for (var i = 0; i < current - VersionManagerConstants.MaxVersions; i++)
+                var toRemove = current - VersionManagerConstants.MaxVersions;
+                for (var i = 0; i < versions.Length && toRemove > 0; i++)
                 {
-                    versions[i].Versions.RemoveVersion();
+                    var version = versions[i];
+                    if (!_ReleaseCloneReferrers(version))
+                    {
+                        continue;
+                    }
+
+                    version.Versions.RemoveVersion();
+                    toRemove--;
                     Log.Info(
-                        $"Version Manager: Removed version {i}; Item: {item.Paths.Path}; Language: {item.Language}",
+                        $"Version Manager: Removed version {version.Version.Number}; Item: {item.Paths.Path}; Language: {item.Language}",
                         "SitecoreVersionManager");
                 }
 
@@ -228,6 +236,107 @@ namespace Sitecore.VersionManager
         #endregion
 
         #region Private methods
+
+        /// <summary>
+        ///     Deals with clones whose source is this exact language and version, so removing the version
+        ///     does not leave them pointing at a version that no longer exists. Mirrors the Content Editor's
+        ///     DeleteVersion.CheckReferrers: the clones are uncloned (unless VersionManager.CloneHandling is Skip).
+        /// </summary>
+        /// <param name="version">The source item version that is about to be removed</param>
+        /// <returns>True if the version can be removed, false if it must be kept</returns>
+        private static bool _ReleaseCloneReferrers(Item version)
+        {
+            List<Item> clones;
+            try
+            {
+                clones = _GetClonesOfVersion(version);
+            }
+            catch (Exception e)
+            {
+                Log.Error(
+                    $"Version Manager: Could not look up clones of version {version.Version.Number}; Item: {version.Paths.Path}; Language: {version.Language}. Version kept.",
+                    e, "SitecoreVersionManager");
+                return false;
+            }
+
+            if (clones.Count == 0)
+            {
+                return true;
+            }
+
+            var clonePaths = string.Join(", ",
+                clones.Select(c => $"{c.Paths.Path} ({c.Language} v{c.Version.Number})"));
+
+            if (!VersionManagerConstants.UncloneReferrers)
+            {
+                Log.Warn(
+                    $"Version Manager: Kept version {version.Version.Number}; Item: {version.Paths.Path}; Language: {version.Language}; it is the clone source of {clonePaths}",
+                    "SitecoreVersionManager");
+                return false;
+            }
+
+            foreach (var clone in clones)
+            {
+                try
+                {
+                    // Re-read: an earlier Unclone in this loop may already have uncloned this item.
+                    var current = clone.Database.GetItem(clone.ID, clone.Language, clone.Version);
+                    if (current == null || !current.IsClone)
+                    {
+                        continue;
+                    }
+
+                    new CloneItem(current).Unclone();
+                    Log.Info(
+                        $"Version Manager: Uncloned {clone.Paths.Path} ({clone.Language} v{clone.Version.Number}) before removing version {version.Version.Number} of its source {version.Paths.Path}",
+                        "SitecoreVersionManager");
+                }
+                catch (Exception e)
+                {
+                    Log.Error(
+                        $"Version Manager: Could not unclone {clone.Paths.Path} ({clone.Language} v{clone.Version.Number}); kept version {version.Version.Number} of {version.Paths.Path}; Language: {version.Language}",
+                        e, "SitecoreVersionManager");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        ///     Finds the clone versions whose clone source is this exact language and version.
+        ///     Clones that follow the source by ID only (no version in the source URI) are not returned.
+        /// </summary>
+        /// <param name="version">The source item version</param>
+        /// <returns>The clone item versions that reference it</returns>
+        private static List<Item> _GetClonesOfVersion(Item version)
+        {
+            var result = new List<Item>();
+            var seen = new HashSet<string>();
+
+            var links = Globals.LinkDatabase.GetReferrers(version, FieldIDs.Source)
+                .Concat(Globals.LinkDatabase.GetReferrers(version, FieldIDs.SourceItem));
+
+            foreach (var link in links)
+            {
+                var clone = link.GetSourceItem();
+                var sourceUri = clone?.SourceUri;
+                if (sourceUri == null
+                    || sourceUri.ItemID != version.ID
+                    || !Equals(sourceUri.Language, version.Language)
+                    || sourceUri.Version.Number != version.Version.Number)
+                {
+                    continue;
+                }
+
+                if (seen.Add($"{clone.Database.Name}^{clone.ID}^{clone.Language}^{clone.Version.Number}"))
+                {
+                    result.Add(clone);
+                }
+            }
+
+            return result;
+        }
 
         /// <summary>
         ///     delete roots that is childs of some other roots

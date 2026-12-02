@@ -34,5 +34,5 @@ using System.Runtime.InteropServices;
 // AssemblyVersion stays 1.0.0.0 so existing references and binding redirects keep working.
 // Bump AssemblyFileVersion / AssemblyInformationalVersion with each MIH.Sitecore.VersionManager package.
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
-[assembly: AssemblyInformationalVersion("1.0.2")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]

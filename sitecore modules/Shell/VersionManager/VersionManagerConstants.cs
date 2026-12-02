@@ -37,6 +37,14 @@ namespace Sitecore.VersionManager.sitecore_modules.Shell.VersionManager
         public static readonly int UpdatedWithinMinutes =
             Settings.GetIntSetting("VersionManager.UpdatedWithinMinutes", 0);
 
+        /// <summary>
+        ///     What to do with clones whose source is a version about to be removed.
+        ///     "Unclone" (default, same as the Content Editor) or "Skip" (keep that version).
+        /// </summary>
+        public static readonly bool UncloneReferrers =
+            !string.Equals(Settings.GetSetting("VersionManager.CloneHandling", "Unclone").Trim(), "Skip",
+                StringComparison.OrdinalIgnoreCase);
+
         public static class Indexes
         {
             public const string SitecoreMasterIndex = "sitecore_master_index";
